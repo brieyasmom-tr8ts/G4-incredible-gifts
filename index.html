@@ -4286,6 +4286,17 @@
                     </div>
 
                     <div class="info-section">
+                        <div class="info-section-title">Make a Payment</div>
+                        <div class="info-item">
+                            <span class="info-icon">💳</span>
+                            <span>Pay your retreat balance online at Grace Church. Select <strong>Women's Retreat</strong> from the fund dropdown.</span>
+                        </div>
+                        <div style="text-align:center;margin-top:12px;">
+                            <a href="https://pushpay.com/g/graceonlinedelaware" target="_blank" rel="noopener" style="display:inline-block;padding:11px 26px;background:var(--accent);color:white;border-radius:10px;font-family:'Cormorant Garamond',serif;font-size:1rem;font-weight:700;text-decoration:none;">Pay Balance &rarr;</a>
+                        </div>
+                    </div>
+
+                    <div class="info-section">
                         <div class="info-section-title">Location Details</div>
                         <div class="info-item">
                             <span class="info-icon">📍</span>
@@ -10705,10 +10716,8 @@
                     if (actionEl) {
                         if (pmtData.balance <= 0) {
                             actionEl.innerHTML = '<div style="display:inline-flex;align-items:center;gap:8px;padding:10px 20px;background:rgba(138,158,122,0.12);border-radius:10px;color:var(--sage);font-family:\'Cormorant Garamond\',serif;font-size:1rem;font-weight:700;">&#10003; You\'re all paid up!</div>';
-                        } else if (pmtData.payment_url) {
-                            actionEl.innerHTML = '<a href="' + pmtData.payment_url + '" target="_blank" rel="noopener" style="display:inline-block;padding:12px 28px;background:var(--accent);color:white;border-radius:10px;font-family:\'Cormorant Garamond\',serif;font-size:1rem;font-weight:700;text-decoration:none;">Make a Payment &rarr;</a>';
                         } else if (pmtData.total_owed > 0) {
-                            actionEl.innerHTML = '<div style="font-family:\'Cormorant Garamond\',serif;font-size:0.88rem;color:var(--light-text);font-style:italic;">Payment link coming soon</div>';
+                            actionEl.innerHTML = '<div style="text-align:center;"><a href="https://pushpay.com/g/graceonlinedelaware" target="_blank" rel="noopener" style="display:inline-block;padding:12px 28px;background:var(--accent);color:white;border-radius:10px;font-family:\'Cormorant Garamond\',serif;font-size:1rem;font-weight:700;text-decoration:none;">Make a Payment &rarr;</a><div style="font-family:\'Cormorant Garamond\',serif;font-size:0.8rem;color:var(--light-text);font-style:italic;margin-top:8px;">Select <strong>Women\'s Retreat</strong> from the dropdown</div></div>';
                         }
                     }
                     pmtCard.style.display = 'block';

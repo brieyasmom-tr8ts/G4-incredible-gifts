@@ -4068,13 +4068,17 @@ async function budgetForgotPassword() {
     }
 }
 
-function showBudgetContent() {
+async function showBudgetContent() {
     document.getElementById('budget-gate').style.display = 'none';
     document.getElementById('budget-content').style.display = 'block';
-    initRetreatCalculator();
     loadBudgetCategories();
     loadRegistrationSettings();
-    loadParticipants();
+    // Calculator first (it loads saved what-if values), then the roster, then
+    // seed the room counts from the real roster so Women / Projected Revenue
+    // on the top row match who has actually registered.
+    await initRetreatCalculator();
+    await loadParticipants();
+    if ((_participants || []).length) fillRoomCountsFromRegistrations(true);
 }
 
 // --- Budget by Category ---
@@ -4468,7 +4472,7 @@ async function initRetreatCalculator() {
 }
 
 // Fill room count inputs from participant room_size_preference data
-function fillRoomCountsFromRegistrations() {
+function fillRoomCountsFromRegistrations(quiet) {
     const active = (_participants || []).filter(p => p.participant_status !== 'inactive');
     let n0 = 0, n1 = 0, n2 = 0, n3 = 0, n4 = 0;
     const pref2 = [], pref3 = [], pref4 = [];
@@ -4489,6 +4493,8 @@ function fillRoomCountsFromRegistrations() {
         if (el) { el.value = [n0, n1, n2, n3, n4][i]; }
     });
     recalcRetreatCalculator();
+    // quiet = automatic seed on open: a local override only, not saved
+    if (quiet === true) return;
     scheduleCalcStateSave();
     showToast('Filled from registrations (' + active.length + ' women)');
 }
@@ -4739,8 +4745,9 @@ async function loadRegistrationsList() {
         _regList = data.registrations || [];
         document.getElementById('reg-ov-count').textContent = (data.summary && data.summary.count) || 0;
         document.getElementById('reg-ov-collected').textContent = fmtMoney((data.summary && data.summary.total_collected) || 0);
-        _budgetOverview.actualRevenue = (data.summary && data.summary.total_collected) || 0;
-        refreshBudgetOverview();
+        // Actual revenue on the overview cards comes from the payments table
+        // (loadParticipants). The stored reg_amount_paid total here can lag
+        // behind it, so it must not overwrite the card.
         if (!_regList.length) {
             body.innerHTML = '<div style="font-size:0.85rem;color:var(--light-text);font-style:italic;padding:10px 0;">No one registered yet.</div>';
             return;

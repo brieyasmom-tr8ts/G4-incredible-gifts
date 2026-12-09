@@ -3791,6 +3791,27 @@
                         <div style="font-family:'Cormorant Garamond',serif;font-size:0.92rem;color:var(--sage);font-weight:600;">April 8&ndash;10, 2027 &middot; Ocean City, MD</div>
                     </div>
 
+                    <!-- Speaker card -->
+                    <div id="preretreat-speaker-card" style="display:none;margin:10px 16px;padding:20px;background:white;border-radius:14px;border:1px solid rgba(138,158,122,0.18);box-shadow:var(--shadow-sm);">
+                        <div style="font-family:'Playfair Display',serif;font-size:0.72rem;font-weight:700;color:var(--sage);text-transform:uppercase;letter-spacing:1.2px;margin-bottom:14px;">Our 2027 Speaker</div>
+                        <div style="display:flex;align-items:center;gap:14px;margin-bottom:14px;">
+                            <img src="photos/ashley-gorman.jpg" alt="Ashley Gorman" style="width:84px;height:84px;border-radius:50%;object-fit:cover;flex-shrink:0;border:3px solid var(--cream);box-shadow:var(--shadow-sm);">
+                            <div style="min-width:0;">
+                                <div style="font-family:'Playfair Display',serif;font-size:1.2rem;font-weight:700;color:var(--dark-text);">Ashley Gorman</div>
+                                <div style="font-family:'Cormorant Garamond',serif;font-size:0.95rem;color:var(--light-text);line-height:1.35;margin-top:2px;">Associate Publisher, B&amp;H Publishing<br>Nashville, TN</div>
+                            </div>
+                        </div>
+                        <div style="font-family:Georgia,serif;font-size:0.92rem;line-height:1.7;color:var(--dark-text);margin-bottom:14px;">Ashley holds an MDiv from Southeastern Seminary. Her heart is biblical literacy and women's discipleship, and it shows when she teaches. She lives in Nashville with her husband, Cole, and their daughter, Charlie.</div>
+                        <div style="background:var(--cream);border-left:3px solid var(--sage);border-radius:0 10px 10px 0;padding:12px 16px;margin-bottom:14px;">
+                            <div style="font-family:'Playfair Display',serif;font-size:0.95rem;font-weight:700;color:var(--dark-text);margin-bottom:6px;">Our weekend study: 2 Peter</div>
+                            <div style="font-family:Georgia,serif;font-size:0.88rem;line-height:1.65;color:var(--dark-text);">Ashley will walk us through 2 Peter, one chapter in each of our three sessions. Growing in our faith, remembering what is true, and standing firm. It is only three chapters and it is packed. Read it before you come. It won't take long, and you will be glad you did.</div>
+                        </div>
+                        <div style="font-family:'Cormorant Garamond',serif;font-size:0.95rem;color:var(--light-text);line-height:1.5;">
+                            Want to hear her teach before April? She is a guest on the <em>She Reads Truth</em> podcast, Luke Week 3.<br>
+                            <a href="https://www.instagram.com/ashmarvgorman/" target="_blank" rel="noopener" style="color:var(--sage);font-weight:700;text-decoration:none;">Follow @ashmarvgorman on Instagram &rarr;</a>
+                        </div>
+                    </div>
+
                     <!-- Hotel card -->
                     <div id="preretreat-hotel-card" style="display:none;margin:10px 16px;padding:18px 20px;background:white;border-radius:14px;border:1px solid rgba(138,158,122,0.18);box-shadow:var(--shadow-sm);">
                         <div style="display:flex;align-items:flex-start;gap:14px;">
@@ -10722,6 +10743,10 @@
             // Show & populate countdown
             var countdownCard = document.getElementById('preretreat-countdown-card');
             if (countdownCard) { countdownCard.style.display = 'block'; renderCountdown(); }
+
+            // Show speaker card
+            var speakerCard = document.getElementById('preretreat-speaker-card');
+            if (speakerCard) speakerCard.style.display = 'block';
 
             // Show hotel card
             var hotelCard = document.getElementById('preretreat-hotel-card');

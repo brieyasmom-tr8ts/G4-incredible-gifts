@@ -3373,6 +3373,18 @@
       /* ── Cards ── */
       .lp-card { background:var(--lp-surface); border:1px solid var(--lp-border); border-radius:var(--lp-radius); padding:clamp(24px,4vw,36px); box-shadow:var(--lp-shadow); }
 
+      /* ── Speaker ── */
+      .lp-eyebrow { margin:0 0 10px; font-size:12px; font-weight:700; letter-spacing:2px; text-transform:uppercase; color:var(--lp-accent); }
+      .lp-speaker { display:grid; grid-template-columns:1fr; gap:clamp(20px,4vw,36px); align-items:center; }
+      .lp-speaker-photo { width:clamp(180px,50vw,240px); height:clamp(180px,50vw,240px); object-fit:cover; border-radius:50%; margin:0 auto; border:4px solid var(--lp-bg); box-shadow:var(--lp-shadow-lg); }
+      .lp-speaker-body p { margin:0 0 16px; font-size:clamp(15px,1.6vw,16px); line-height:1.8; }
+      .lp-speaker-body .lp-speaker-role { font-family:'Playfair Display',Georgia,serif; font-weight:600; font-size:15px; color:var(--lp-primary); margin-bottom:12px; }
+      .lp-speaker-study { background:var(--lp-bg); border-left:3px solid var(--lp-primary); border-radius:0 12px 12px 0; padding:16px 20px; margin:0 0 16px; }
+      .lp-speaker-study h3 { font-size:17px; margin-bottom:8px; }
+      .lp-speaker-study p { margin:0; }
+      .lp-speaker-links { font-size:14px !important; color:var(--lp-muted); margin-bottom:0 !important; }
+      @media(min-width:768px) { .lp-speaker { grid-template-columns:240px 1fr; } }
+
       /* ── Buttons ── */
       .lp-btn { display:inline-block; padding:16px 44px; background:var(--lp-primary); color:#fff; font-family:'Playfair Display',Georgia,serif; font-size:16px; font-weight:600; letter-spacing:.3px; border:none; border-radius:40px; text-decoration:none; cursor:pointer; transition:all .25s var(--lp-ease); touch-action:manipulation; -webkit-tap-highlight-color:transparent; box-shadow:var(--lp-shadow); }
       .lp-btn:hover { background:#6b7f5c; color:#fff; transform:translateY(-1px); box-shadow:var(--lp-shadow-lg); }
@@ -3460,7 +3472,32 @@
         </div>
       </section>
 
-      <!-- ── What's Included + Schedule ── -->
+      <!-- ── 2027 Speaker ── -->
+      <section aria-labelledby="lp-speaker-title">
+        <div class="lp-wrap">
+          <div style="text-align:center;margin-bottom:28px;">
+            <p class="lp-eyebrow">G4 2027 Speaker</p>
+            <h2 id="lp-speaker-title" style="font-size:clamp(22px,3.5vw,32px);">Meet Ashley Gorman</h2>
+          </div>
+          <div class="lp-card lp-speaker">
+            <img src="photos/ashley-gorman.jpg" alt="Ashley Gorman, G4 2027 speaker" class="lp-speaker-photo" loading="lazy">
+            <div class="lp-speaker-body">
+              <p class="lp-speaker-role">Associate Publisher, B&amp;H Publishing &middot; Nashville, TN</p>
+              <p>Ashley holds an MDiv from Southeastern Seminary. Her heart is biblical literacy and women's discipleship, and it shows when she teaches. She lives in Nashville with her husband, Cole, and their daughter, Charlie.</p>
+              <div class="lp-speaker-study">
+                <h3>Our weekend study: 2 Peter</h3>
+                <p>Ashley will walk us through 2 Peter, one chapter in each of our three sessions. Growing in our faith, remembering what is true, and standing firm. It is only three chapters and it is packed. Read it before you come. It won't take long, and you will be glad you did.</p>
+              </div>
+              <p class="lp-speaker-links">
+                <strong>Hear her teach before April:</strong> Ashley is a guest on the <em>She Reads Truth</em> podcast, Luke Week 3.<br>
+                <a href="https://www.instagram.com/ashmarvgorman/" target="_blank" rel="noopener">Follow @ashmarvgorman on Instagram &rarr;</a>
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── What's Included + Schedule -->
       <section>
         <div class="lp-wrap">
           <div class="lp-grid-2">

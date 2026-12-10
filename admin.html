@@ -4487,6 +4487,10 @@ function fillRoomCountsFromRegistrations(quiet) {
     // merely entered the access code in the app is not on the retreat roster.
     const active = (_participants || []).filter(p => p.participant_status !== 'inactive' && (p.reg_registered == 1 || Number(p.total_paid) > 0));
     _budgetOverview.headcount = active.length;
+    // Comped women (leadership/speaker) take a room but pay nothing, so they
+    // must not add to projected revenue. Count them by room size.
+    _budgetOverview.compedByPref = {};
+    active.forEach(p => { if (p.reg_source === 'comped') { const k = parseInt(p.room_size_preference, 10) || 0; _budgetOverview.compedByPref[k] = (_budgetOverview.compedByPref[k] || 0) + 1; } });
     let n0 = 0, n1 = 0, n2 = 0, n3 = 0, n4 = 0;
     const pref2 = [], pref3 = [], pref4 = [];
     active.forEach(p => {
@@ -4599,7 +4603,9 @@ function recalcRetreatCalculator() {
     // these with the budget-categories actual total.
     _budgetOverview.rooms = totalWomen;
     if (_budgetOverview.fromCalcInput) { _budgetOverview.headcount = null; _budgetOverview.fromCalcInput = false; }
-    _budgetOverview.revenue = (n0 * charge0) + (n1 * charge1) + (n2 * 2 * charge2) + (n3 * 3 * charge3) + (n4 * 4 * charge4);
+    // Each comped woman is a person whose ticket is not collected.
+    const compedLoss = Object.entries(_budgetOverview.compedByPref || {}).reduce((t, [k, n]) => t + n * (charges[k] || 0), 0);
+    _budgetOverview.revenue = (n0 * charge0) + (n1 * charge1) + (n2 * 2 * charge2) + (n3 * 3 * charge3) + (n4 * 4 * charge4) - compedLoss;
     // hotelCost is computed below for the projected total path; default 0
     _budgetOverview.hotelCost = 0;
 
@@ -4687,7 +4693,7 @@ function recalcRetreatCalculator() {
         : (budgetPlanned > 0 ? 'Budget planned' : 'Budget (none entered)');
 
     const totalCost = hotelTotal + budgetTotal;
-    const totalRevenue = (n0 * charge0) + (n1 * charge1) + (n2 * 2 * charge2) + (n3 * 3 * charge3) + (n4 * 4 * charge4);
+    const totalRevenue = _budgetOverview.revenue;
     const totalProfit = totalRevenue - totalCost;
     const margin = totalRevenue > 0 ? ((totalProfit / totalRevenue) * 100) : 0;
     const profitColor = totalProfit >= 0 ? 'var(--sage)' : '#a13224';

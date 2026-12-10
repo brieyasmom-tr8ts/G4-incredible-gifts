@@ -3553,7 +3553,7 @@ export default {
         const { results: users } = await env.DB.prepare(
           `SELECT u.id, u.first_name, u.last_name, u.last_initial, u.email, u.phone,
                   u.church, u.total_owed, u.room_size_preference, u.roommate_requests,
-                  u.participant_status, u.payment_due_date, u.reg_registered,
+                  u.participant_status, u.payment_due_date, u.reg_registered, u.reg_source,
                   COALESCE((SELECT SUM(p.amount) FROM payments p WHERE p.user_id = u.id AND p.retreat_year = ?), 0) as total_paid,
                   (SELECT MAX(p.date) FROM payments p WHERE p.user_id = u.id AND p.retreat_year = ?) as last_payment_date,
                   (SELECT COUNT(*) FROM payments p WHERE p.user_id = u.id AND p.retreat_year = ?) as payment_count

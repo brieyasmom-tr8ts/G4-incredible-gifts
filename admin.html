@@ -5584,10 +5584,14 @@ function renderRoomBoard() {
     }
 
     // Render room cards — skip empty slots that aren't explicitly pending
+    // Empty rooms you just created go on top (newest first) so you don't
+    // have to scroll past every full room to drop someone in.
     let html = '';
+    let emptyHtml = '';
     for (let r = 1; r <= maxRoom; r++) {
         const members = rooms[r] || [];
         if (members.length === 0 && !_pendingRooms.has(r)) continue; // room was removed
+        const cardStart = html.length;
         const firstUser = members.length ? (_participants.find(p => p.id === members[0].user_id) || members[0]) : null;
         const cardPref = firstUser ? (firstUser.room_size_preference || 0) : -1;
         // Capacity by preference: 1=solo,2=double,3=triple,4=quad; 0=no-hotel (never "full" visually)
@@ -5634,8 +5638,12 @@ function renderRoomBoard() {
         }
 
         html += '</div>';
+        if (members.length === 0) {
+            emptyHtml = html.slice(cardStart) + emptyHtml; // newest empty room first
+            html = html.slice(0, cardStart);
+        }
     }
-    board.innerHTML = html;
+    board.innerHTML = emptyHtml + html;
 
     // Wire up drag and drop
     initRoomDragDrop();
@@ -5775,8 +5783,10 @@ async function addNewRoom() {
     _pendingRooms.forEach(r => { if (r > maxRoom) maxRoom = r; });
     const newRoom = maxRoom + 1;
     _pendingRooms.add(newRoom);
-    _collapsedRooms.add(newRoom); // start collapsed — drop into it or click to expand
+    _collapsedRooms.delete(newRoom); // open, and shown at the top of the board
     renderRoomBoard();
+    const bd = document.getElementById('room-board');
+    if (bd) bd.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 function exportRoomingList() {

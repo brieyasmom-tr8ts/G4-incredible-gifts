@@ -3360,7 +3360,9 @@ export default {
           const amount = parseFloat(entry.amount) || 0;
           const date = (entry.date || '').toString().trim();
           const notes = (entry.notes || '').toString().trim();
-          const source = (entry.source || 'csv_import').toString();
+          // Comped = leadership / speaker rooms: a room, but nothing owed.
+          const comped = entry.comped === true || entry.source === 'comped';
+          const source = comped ? 'comped' : (entry.source || 'csv_import').toString();
           const roomPref = parseRoomSize(entry.room_size_preference);
           const knownRoom = roomPref !== null;
           const roommateReqs = (entry.roommate_requests || '').toString().trim();
@@ -3369,7 +3371,7 @@ export default {
           // she paid — otherwise a no-hotel woman who's only paid a $50
           // deposit would be recorded as owing $50 and look paid in full.
           const roomPrefProvided = knownRoom;
-          const totalOwed = knownRoom ? ROOM_PRICE[roomPref] : (amount || 0);
+          const totalOwed = comped ? 0 : (knownRoom ? ROOM_PRICE[roomPref] : (amount || 0));
           let userId = parseInt(entry.user_id, 10);
           let freshInsert = false;
 
@@ -3446,7 +3448,7 @@ export default {
             // Set total_owed from room price; only overwrite if not already set or if we have a better value
             // If room pref was in the CSV, always set total_owed from the price tier (room choice is authoritative).
             // If no room pref in CSV, only set total_owed if not already set.
-            if (roomPrefProvided) {
+            if (roomPrefProvided || comped) {
               userUpdates.push('total_owed = ?');
               userBinds.push(totalOwed);
             } else if (totalOwed > 0) {
@@ -3598,7 +3600,7 @@ export default {
         const { results: rows } = await env.DB.prepare(
           `SELECT u.id, u.first_name, u.last_name, u.last_initial, u.email,
                   u.total_owed, u.reg_amount_paid, u.room_size_preference,
-                  u.reg_registered, u.participant_status,
+                  u.reg_registered, u.participant_status, u.reg_source,
                   COALESCE((SELECT SUM(p.amount) FROM payments p WHERE p.user_id = u.id AND p.retreat_year = ?), 0) as total_paid,
                   (SELECT COUNT(*) FROM payments p WHERE p.user_id = u.id AND p.retreat_year = ?) as payment_count
            FROM users u
@@ -3615,6 +3617,7 @@ export default {
           const owed = round2(u.total_owed);
           const pref = Number(u.room_size_preference);
           const flags = [];
+          const isComped = u.reg_source === 'comped';
 
           if (Math.abs(stored - actual) >= 0.01) {
             flags.push({
@@ -3627,7 +3630,7 @@ export default {
           }
 
           const tierPrice = ROOM_PRICE[pref];
-          if (pref >= 1 && pref <= 4 && tierPrice !== undefined && Math.abs(owed - tierPrice) >= 0.01) {
+          if (!isComped && pref >= 1 && pref <= 4 && tierPrice !== undefined && Math.abs(owed - tierPrice) >= 0.01) {
             flags.push({
               type: 'owed_drift',
               fix: 'owed',
@@ -3637,7 +3640,7 @@ export default {
             });
           }
 
-          if (owed === 0) {
+          if (owed === 0 && !isComped) {
             flags.push({
               type: 'no_amount_owed',
               fix: null,
@@ -3645,7 +3648,7 @@ export default {
               detail: 'She will never show a balance or get a payment reminder. Set her room size or enter her total by hand.',
               delta: 0
             });
-          } else if (actual - owed >= 0.01) {
+          } else if (!isComped && actual - owed >= 0.01) {
             flags.push({
               type: 'overpaid',
               fix: null,
@@ -3722,7 +3725,7 @@ export default {
         let targets = [];
         if (body.all) {
           const { results } = await env.DB.prepare(
-            `SELECT u.id, u.total_owed, u.reg_amount_paid, u.room_size_preference,
+            `SELECT u.id, u.total_owed, u.reg_amount_paid, u.room_size_preference, u.reg_source,
                     COALESCE((SELECT SUM(p.amount) FROM payments p WHERE p.user_id = u.id AND p.retreat_year = ?), 0) as total_paid
              FROM users u
              WHERE (u.retreat_year = ? OR u.reg_registered = 1)
@@ -3731,7 +3734,7 @@ export default {
           targets = results || [];
         } else if (body.user_id) {
           const row = await env.DB.prepare(
-            `SELECT u.id, u.total_owed, u.reg_amount_paid, u.room_size_preference,
+            `SELECT u.id, u.total_owed, u.reg_amount_paid, u.room_size_preference, u.reg_source,
                     COALESCE((SELECT SUM(p.amount) FROM payments p WHERE p.user_id = u.id AND p.retreat_year = ?), 0) as total_paid
              FROM users u WHERE u.id = ?`
           ).bind(activeYear, parseInt(body.user_id)).first();
@@ -3749,6 +3752,7 @@ export default {
             await syncRegAmountPaid(env.DB, u.id, activeYear);
             fixed++;
           } else {
+            if (u.reg_source === 'comped') continue;
             const pref = Number(u.room_size_preference);
             const tierPrice = ROOM_PRICE[pref];
             if (!(pref >= 1 && pref <= 4) || tierPrice === undefined) continue;

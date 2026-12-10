@@ -1538,6 +1538,7 @@
                         <div style="display:flex;gap:0.5rem;flex-shrink:0;">
                             <button class="btn" style="font-size:0.78rem;padding:6px 14px;background:rgba(181,112,106,0.12);color:var(--accent);" onclick="sendAllReminders()">Send All Reminders</button>
                             <span id="reminder-pause-note" style="display:none;align-self:center;font-size:0.72rem;padding:3px 10px;border-radius:999px;background:rgba(196,136,45,0.15);color:#8a5d17;font-weight:600;white-space:nowrap;">Reminders paused</span>
+                            <button class="btn" style="font-size:0.78rem;padding:6px 14px;background:rgba(138,158,122,0.18);color:var(--sage);" onclick="openAddRegistrationModal()">+ Add Person</button>
                             <button class="btn btn-refresh" onclick="loadParticipants()" style="font-size:0.78rem;padding:6px 14px;">Refresh</button>
                         </div>
                     </div>
@@ -1646,11 +1647,16 @@
 <!-- Add Registration modal -->
 <div class="modal-overlay" id="add-registration-modal">
     <div class="modal-box" style="max-width:440px;">
-        <h2 style="font-family:Playfair Display,serif;font-size:1.2rem;margin-bottom:12px;">Add Registration</h2>
+        <h2 style="font-family:Playfair Display,serif;font-size:1.2rem;margin-bottom:12px;">Add Person</h2>
         <label style="display:block;font-size:0.78rem;font-weight:600;color:var(--taupe);margin-bottom:4px;">Sister</label>
         <input type="text" id="add-reg-name" list="add-reg-users-list" placeholder="Start typing a name..." style="width:100%;padding:10px 12px;border:1.5px solid var(--warm-grey);border-radius:10px;font-family:inherit;font-size:16px;color:var(--dark-text);background:white;box-sizing:border-box;margin-bottom:10px;" />
         <datalist id="add-reg-users-list"></datalist>
-        <label style="display:block;font-size:0.78rem;font-weight:600;color:var(--taupe);margin-bottom:4px;">Amount paid</label>
+        <label style="display:block;font-size:0.78rem;font-weight:600;color:var(--taupe);margin-bottom:4px;">Room size</label>
+        <select id="add-reg-room" style="width:100%;padding:10px 12px;border:1.5px solid var(--warm-grey);border-radius:10px;font-family:inherit;font-size:16px;color:var(--dark-text);background:white;box-sizing:border-box;margin-bottom:10px;">
+            <option value="">Not sure yet</option><option value="1">1 person</option><option value="2">2 people</option><option value="3">3 people</option><option value="4">4 people</option><option value="0">No hotel</option>
+        </select>
+        <label style="display:flex;align-items:center;gap:8px;font-size:0.9rem;color:var(--dark-text);margin-bottom:12px;"><input type="checkbox" id="add-reg-comped"> No charge (leadership / speaker). Gets a room, owes $0.</label>
+        <label style="display:block;font-size:0.78rem;font-weight:600;color:var(--taupe);margin-bottom:4px;">Amount paid (optional)</label>
         <div style="display:flex;align-items:center;gap:6px;margin-bottom:10px;"><span style="font-size:0.95rem;color:var(--taupe);">$</span><input type="number" id="add-reg-amount" step="0.01" min="0" style="flex:1;padding:10px 12px;border:1.5px solid var(--warm-grey);border-radius:10px;font-family:inherit;font-size:16px;color:var(--dark-text);background:white;box-sizing:border-box;" /></div>
         <label style="display:block;font-size:0.78rem;font-weight:600;color:var(--taupe);margin-bottom:4px;">Date paid</label>
         <input type="date" id="add-reg-date" style="width:100%;padding:10px 12px;border:1.5px solid var(--warm-grey);border-radius:10px;font-family:inherit;font-size:16px;color:var(--dark-text);background:white;box-sizing:border-box;margin-bottom:10px;" />
@@ -4956,6 +4962,8 @@ async function openAddRegistrationModal() {
     document.getElementById('add-reg-amount').value = '';
     document.getElementById('add-reg-date').value = '';
     document.getElementById('add-reg-notes').value = '';
+    document.getElementById('add-reg-room').value = '';
+    document.getElementById('add-reg-comped').checked = false;
     document.getElementById('add-registration-modal').classList.add('show');
     if (!_regUsersCache) {
         try {
@@ -4979,13 +4987,17 @@ async function submitAddRegistration() {
     const date = document.getElementById('add-reg-date').value;
     const notes = document.getElementById('add-reg-notes').value.trim();
     const match = (_regUsersCache || []).find(u => regUserDisplayName(u).toLowerCase() === name.toLowerCase());
-    const entry = { amount, date, notes, source: 'manual' };
+    const comped = document.getElementById('add-reg-comped').checked;
+    const entry = { amount, date, notes, source: comped ? 'comped' : 'manual', comped };
+    const room = document.getElementById('add-reg-room').value;
+    if (room !== '') entry.room_size_preference = room;
     if (match) entry.user_id = match.id; else entry.name = name;
     try {
         await apiFetch('/api/admin/registrations/commit', { method: 'POST', body: { entries: [entry] } });
-        showToast('Registration saved ✓');
+        showToast('Saved ✓');
         closeAddRegistrationModal();
-        loadRegistrationsList();
+        _regUsersCache = null;
+        loadParticipants();
     } catch (e) { showToast('Error: ' + (e.message || '')); }
 }
 

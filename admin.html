@@ -4337,7 +4337,9 @@ function refreshBudgetOverview() {
     const actualRev = _budgetOverview.actualRevenue || 0;
 
     // Use actual revenue if any payments have come in, otherwise projected
-    const revenueUsed = actualRev > 0 ? actualRev : projectedRev;
+    // Net profit = Projected Revenue (when everyone has paid) minus Hotel Cost
+    // minus Budget Spent. Collected-so-far is shown separately on its own card.
+    const revenueUsed = projectedRev;
     const totalCosts = hotelCost + budgetSpent;
     const profit = revenueUsed - totalCosts;
     const margin = revenueUsed > 0 ? ((profit / revenueUsed) * 100) : null;
@@ -4362,7 +4364,7 @@ function refreshBudgetOverview() {
     // Formula bar: show which revenue source is active
     var formulaRevEl = document.getElementById('ov-formula-rev');
     if (formulaRevEl) {
-        formulaRevEl.textContent = actualRev > 0 ? 'Actual Revenue (' + fmtMoney(actualRev) + ')' : 'Projected Revenue (' + fmtMoney(projectedRev) + ')';
+        formulaRevEl.textContent = 'Projected Revenue (' + fmtMoney(projectedRev) + ')';
     }
 }
 

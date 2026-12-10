@@ -4077,7 +4077,11 @@ async function budgetForgotPassword() {
 async function showBudgetContent() {
     document.getElementById('budget-gate').style.display = 'none';
     document.getElementById('budget-content').style.display = 'block';
-    loadBudgetCategories();
+    // Hold the top cards at a dash until everything has loaded, so they
+    // don't flash one number and then jump to another.
+    _budgetOverview.loading = true;
+    refreshBudgetOverview();
+    const catsDone = loadBudgetCategories();
     loadRegistrationSettings();
     // Calculator first (it loads saved what-if values), then the roster, then
     // seed the room counts from the real roster so Women / Projected Revenue
@@ -4085,6 +4089,9 @@ async function showBudgetContent() {
     await initRetreatCalculator();
     await loadParticipants();
     if ((_participants || []).length) fillRoomCountsFromRegistrations(true);
+    try { await catsDone; } catch (e) {}
+    _budgetOverview.loading = false;
+    refreshBudgetOverview();
 }
 
 // --- Budget by Category ---
@@ -4334,6 +4341,11 @@ function refreshBudgetOverview() {
     const spentEl = document.getElementById('ov-spent');
     const leftEl = document.getElementById('ov-remaining');
     if (!roomsEl) return;
+
+    if (_budgetOverview.loading) {
+        [roomsEl, hotelEl, revEl, spentEl, leftEl, document.getElementById('ov-actual-revenue')].forEach(function(el) { if (el) el.textContent = '—'; });
+        return;
+    }
 
     // headcount = real women signed up; rooms-based count is only a what-if
     const totalWomen = _budgetOverview.headcount != null ? _budgetOverview.headcount : (_budgetOverview.rooms || 0);

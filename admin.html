@@ -1580,6 +1580,10 @@
                             <div style="font-size:0.68rem;text-transform:uppercase;letter-spacing:0.06em;color:var(--light-text);font-weight:600;">Outstanding</div>
                             <div style="font-family:Playfair Display,serif;font-size:1.3rem;font-weight:700;color:var(--accent);" id="pt-outstanding">$0</div>
                         </div>
+                        <div style="padding:10px 14px;background:rgba(138,158,122,0.08);border-radius:10px;text-align:center;">
+                            <div style="font-size:0.68rem;text-transform:uppercase;letter-spacing:0.06em;color:var(--light-text);font-weight:600;">Paid in Full</div>
+                            <div style="font-family:Playfair Display,serif;font-size:1.3rem;font-weight:700;color:#5b9a6f;" id="pt-paid-full">0</div>
+                        </div>
                     </div>
                     <!-- Table -->
                     <div id="participants-table" style="overflow-x:auto;"></div>
@@ -1866,7 +1870,9 @@ function activateAdminSection(sectionName, opts) {
         loadAnalytics();
     }
     // Lazy-init the budget section (password gate + calculator) when shown
-    if (sectionName === 'budget' && typeof initBudgetSection === 'function') {
+    // (needs the admin key; restoreAdminSection also runs before login, which
+    // used to fire unauthenticated requests and toast a 401)
+    if (sectionName === 'budget' && getKey() && typeof initBudgetSection === 'function') {
         initBudgetSection();
     }
     return true;
@@ -4499,6 +4505,9 @@ function fillRoomCountsFromRegistrations(quiet) {
     // merely entered the access code in the app is not on the retreat roster.
     const active = (_participants || []).filter(p => p.participant_status !== 'inactive' && (p.reg_registered == 1 || Number(p.total_paid) > 0));
     _budgetOverview.headcount = active.length;
+    // Projected revenue = what the paying women owe (ties to the Expected card);
+    // no-charge women add nothing.
+    _budgetOverview.rosterRevenue = active.reduce((t, p) => t + (p.reg_source === 'comped' ? 0 : (Number(p.total_owed) || 0)), 0);
     // Comped women (leadership/speaker) take a room but pay nothing, so they
     // must not add to projected revenue. Count them by room size.
     _budgetOverview.compedByPref = {};
@@ -4614,10 +4623,11 @@ function recalcRetreatCalculator() {
     // calculator (live projected values). The "What's Left" card combines
     // these with the budget-categories actual total.
     _budgetOverview.rooms = totalWomen;
-    if (_budgetOverview.fromCalcInput) { _budgetOverview.headcount = null; _budgetOverview.fromCalcInput = false; }
+    if (_budgetOverview.fromCalcInput) { _budgetOverview.headcount = null; _budgetOverview.rosterRevenue = null; _budgetOverview.fromCalcInput = false; }
     // Each comped woman is a person whose ticket is not collected.
     const compedLoss = Object.entries(_budgetOverview.compedByPref || {}).reduce((t, [k, n]) => t + n * (charges[k] || 0), 0);
     _budgetOverview.revenue = (n0 * charge0) + (n1 * charge1) + (n2 * 2 * charge2) + (n3 * 3 * charge3) + (n4 * 4 * charge4) - compedLoss;
+    if (_budgetOverview.rosterRevenue != null) _budgetOverview.revenue = _budgetOverview.rosterRevenue;
     // hotelCost is computed below for the projected total path; default 0
     _budgetOverview.hotelCost = 0;
 
@@ -4712,7 +4722,7 @@ function recalcRetreatCalculator() {
 
     totalEl.innerHTML = `
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:0.75rem;margin-bottom:12px;">
-            <div><div style="font-size:0.68rem;text-transform:uppercase;letter-spacing:0.06em;color:var(--light-text);font-weight:600;">Women</div><div style="font-family:Playfair Display,serif;font-size:1.3rem;font-weight:700;color:var(--taupe);">${totalWomen}</div></div>
+            <div><div style="font-size:0.68rem;text-transform:uppercase;letter-spacing:0.06em;color:var(--light-text);font-weight:600;">Women</div><div style="font-family:Playfair Display,serif;font-size:1.3rem;font-weight:700;color:var(--taupe);">${_budgetOverview.headcount != null ? _budgetOverview.headcount : totalWomen}</div></div>
             <div><div style="font-size:0.68rem;text-transform:uppercase;letter-spacing:0.06em;color:var(--light-text);font-weight:600;">Revenue</div><div style="font-family:Playfair Display,serif;font-size:1.3rem;font-weight:700;color:var(--sage);">${fmtMoney(totalRevenue)}</div></div>
             <div><div style="font-size:0.68rem;text-transform:uppercase;letter-spacing:0.06em;color:var(--light-text);font-weight:600;">All Costs</div><div style="font-family:Playfair Display,serif;font-size:1.3rem;font-weight:700;color:var(--accent);">${fmtMoney(totalCost)}</div></div>
             <div><div style="font-size:0.68rem;text-transform:uppercase;letter-spacing:0.06em;color:var(--light-text);font-weight:600;">Profit</div><div style="font-family:Playfair Display,serif;font-size:1.3rem;font-weight:700;color:${profitColor};">${fmtMoney(totalProfit)}</div></div>
@@ -5032,6 +5042,16 @@ async function loadParticipants() {
         document.getElementById('pt-expected').textContent = fmtMoney(s.total_expected || 0);
         document.getElementById('pt-collected').textContent = fmtMoney(s.total_collected || 0);
         document.getElementById('pt-outstanding').textContent = fmtMoney(s.total_outstanding || 0);
+        // Paying women who have paid their full room price (no-charge women owe $0, so they are not counted)
+        const liveRoster = _participants.filter(p => p.participant_status !== 'inactive');
+        const paidFull = liveRoster.filter(p => (p.total_owed || 0) > 0 && (p.total_paid || 0) >= (p.total_owed || 0)).length;
+        const ptPaidEl = document.getElementById('pt-paid-full');
+        if (ptPaidEl) ptPaidEl.textContent = paidFull;
+        // Registration Link summary boxes read the same live roster + payments
+        const regCountEl = document.getElementById('reg-ov-count');
+        if (regCountEl) regCountEl.textContent = s.participant_count || 0;
+        const regCollEl = document.getElementById('reg-ov-collected');
+        if (regCollEl) regCollEl.textContent = fmtMoney(s.total_collected || 0);
 
         // Update budget overview actual revenue
         _budgetOverview.actualRevenue = s.total_collected || 0;
